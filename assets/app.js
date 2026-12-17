@@ -14,6 +14,7 @@
       portrait = p; document.body.classList.toggle('portrait', p);
       stage.style.width = (p ? 720 : 1920) + 'px'; stage.style.height = (p ? 1280 : 1080) + 'px';
       document.querySelectorAll('.panel').forEach(x => { if (x.dataset.laid) x.dataset.laid = '1'; });
+      setTimeout(() => { if (typeof buildCPB === 'function') buildCPB(); }, 0);
       if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => { layoutSlide(slides[cur]); if (typeof layoutBubbles === 'function') layoutBubbles(slides[cur]); }, 0);
     }
     const PH = p ? Math.max(1280, Math.round(720 * innerHeight / innerWidth)) : 1080;
@@ -30,17 +31,59 @@
     h.innerHTML = h.innerHTML.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : `<span class="word">${w}</span>`).join('');
   }));
 
-  /* ---------- cover: live ECG trace ---------- */
+  /* ---------- cover: extracorporeal circuit that carries the three themes ---------- */
   const cover = slides[0];
+  const CPB = { on: false, t: 0, mx: -9999, my: -9999 };
   if (cover && cover.classList.contains('cover')) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'ecg'); svg.setAttribute('width', 1920); svg.setAttribute('height', 1080); svg.setAttribute('viewBox', '0 0 1920 1080');
-    let d = 'M1180 470'; let x = 1180;
-    for (let k = 0; k < 3; k++) { d += ` L${x + 60} 470 L${x + 78} 450 L${x + 92} 470 L${x + 104} 470 L${x + 114} 380 L${x + 126} 540 L${x + 138} 470 L${x + 170} 470 L${x + 190} 440 L${x + 214} 470`; x += 214; }
-    svg.innerHTML = `<path d="${d}" fill="none" stroke="#C8102E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
-    cover.appendChild(svg);
+    const cs = cover.querySelector('.cs'); if (cs) cs.classList.add('sr');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'cpb'); svg.setAttribute('aria-hidden', 'true');
+    cover.appendChild(svg); CPB.svg = svg;
+    const names = [['I', 'Tipos de revascularización'], ['II', 'Configuraciones de injertos'], ['III', 'Anastomosis']];
+    CPB.balls = names.map(([n, t]) => { const d = document.createElement('div'); d.className = 'cov-b'; d.innerHTML = `<div class="cov-in"><b>${n}</b><span>${t}</span><small>concepto + evidencia</small></div>`; cover.appendChild(d); return { el: d, ox: 0, oy: 0 }; });
   }
+  function buildCPB() {
+    if (!CPB.svg) return;
+    const W = stage.offsetWidth, H = stage.offsetHeight, P = W < 1000;
+    const x0 = P ? 104 : 1130, x1 = P ? 616 : 1730, y0 = P ? 610 + (H - 1280) * .3 : 470, y1 = P ? 1000 + (H - 1280) * .55 : 980, r = P ? 100 : 140;
+    const d = `M${x0 + r} ${y0} L${x1 - r} ${y0} A${r} ${r} 0 0 1 ${x1} ${y0 + r} L${x1} ${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} L${x0 + r} ${y1} A${r} ${r} 0 0 1 ${x0} ${y1 - r} L${x0} ${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
+    const pump = [x0, (y0 + y1) / 2 + (P ? 40 : 60)], oxy = [x1, (y0 + y1) / 2 - 20], pr = P ? 66 : 84;
+    const fib = Array.from({ length: 7 }, (_, k) => `<line x1="${oxy[0] - 30}" y1="${oxy[1] - 70 + k * 22}" x2="${oxy[0] + 30}" y2="${oxy[1] - 70 + k * 22}" stroke="#C8102E" stroke-opacity=".35" stroke-width="3"/>`).join('');
+    svg_set(CPB.svg, W, H, `
+      <defs><radialGradient id="cpbHous" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE2EA"/></radialGradient></defs>
+      <path d="${d}" fill="none" stroke="#0E1E3F" stroke-opacity=".12" stroke-width="44" transform="translate(0 12)"/>
+      <path class="cpb-tube" d="${d}" fill="none" stroke="#6E0C1A" stroke-width="30" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="#D42A3C" stroke-width="22" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="#FF9AA5" stroke-width="5" stroke-opacity=".75" transform="translate(0 -5)"/>
+      <path class="cpb-flow" d="${d}" fill="none" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 34"/>
+      <g transform="translate(${oxy[0]} ${oxy[1]})"><rect x="-46" y="-100" width="92" height="200" rx="30" fill="url(#cpbHous)" stroke="#8C96A8" stroke-width="3"/></g>${fib}
+      <rect x="${oxy[0] - 46}" y="${oxy[1] - 100}" width="92" height="200" rx="30" fill="none" stroke="#0E1E3F" stroke-opacity=".25" stroke-width="2"/>
+      <g transform="translate(${pump[0]} ${pump[1]})"><circle r="${pr + 14}" fill="#0E1E3F" opacity=".12" transform="translate(0 10)"/><circle r="${pr}" fill="url(#cpbHous)" stroke="#2B57A6" stroke-width="6"/>
+        <g class="cpb-rotor"><line x1="${-pr + 18}" y1="0" x2="${pr - 18}" y2="0" stroke="#2B57A6" stroke-width="12" stroke-linecap="round"/><circle cx="${pr - 18}" r="15" fill="#2B57A6"/><circle cx="${-pr + 18}" r="15" fill="#2B57A6"/><circle r="10" fill="#FFFFFF" stroke="#2B57A6" stroke-width="4"/></g></g>`);
+    CPB.path = CPB.svg.querySelector('.cpb-tube'); CPB.len = CPB.path.getTotalLength(); CPB.pump = pump; CPB.pr = pr;
+    CPB.flow = CPB.svg.querySelector('.cpb-flow'); CPB.rotor = CPB.svg.querySelector('.cpb-rotor');
+    CPB.balls.forEach(b => { const D = P ? 168 : 212; b.el.style.width = b.el.style.height = D + 'px'; b.D = D; });
+  }
+  function svg_set(svg, W, H, html) { svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = html; }
+  function tickCPB(time, dt) {
+    if (!CPB.path || slides[cur] !== cover || paused) return;
+    CPB.t = (CPB.t + dt * .11) % CPB.len;       // px per ms of blood flow
+    CPB.flow.style.strokeDashoffset = -CPB.t;
+    CPB.rotor.setAttribute('transform', `rotate(${(CPB.t / CPB.len) * 360 * 6})`);
+    const n = CPB.balls.length;
+    CPB.balls.forEach((b, i) => {
+      const s = (CPB.len - ((CPB.t + i * CPB.len / n) % CPB.len)) % CPB.len;   // run clockwise with the flow
+      const p = CPB.path.getPointAtLength((CPB.len - s + CPB.len) % CPB.len);
+      const dp = Math.hypot(p.x - CPB.pump[0], p.y - CPB.pump[1]);
+      const squeeze = dp < CPB.pr * 2.2 ? 1 - .16 * (1 - dp / (CPB.pr * 2.2)) : 1;
+      const dx = p.x - CPB.mx, dy = p.y - CPB.my, dist = Math.hypot(dx, dy) || 1, R = b.D * .9 + 120;
+      let tx = 0, ty = 0; if (dist < R) { const f = (1 - dist / R) ** 1.5 * 120; tx = dx / dist * f; ty = dy / dist * f; }
+      b.ox += (tx - b.ox) * .08; b.oy += (ty - b.oy) * .08;
+      b.el.style.transform = `translate(${p.x - b.D / 2 + b.ox}px, ${p.y - b.D / 2 + b.oy}px) scale(${squeeze})`;
+    });
+  }
+  gsap.ticker.add(tickCPB);
+  addEventListener('mousemove', e => { if (!CPB.path) return; const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth; CPB.mx = (e.clientX - r.left) / k; CPB.my = (e.clientY - r.top) / k; });
+  addEventListener('mouseleave', () => { CPB.mx = CPB.my = -9999; });
 
   /* ---------- SMIL only on the visible slide (performance) ---------- */
   function smil(sl, on) { sl.querySelectorAll('svg').forEach(s => { try { (on && !paused) ? s.unpauseAnimations() : s.pauseAnimations(); } catch (e) {} }); }
@@ -117,6 +160,12 @@
     tl.from(q('.dn'), { opacity: 0, scale: 1.6, filter: 'blur(20px)', duration: 1.1, ease: 'power4.out' }, 0);
     tl.from(q('.dl'), { opacity: 0, y: 30, duration: .8 }, .6);
     tl.from(q('.cs,.cn,.cr,.gs,.gn'), { opacity: 0, y: 24, duration: .7, stagger: .12 }, .5);
+    const cb = [...sl.querySelectorAll('.cov-in')];
+    if (cb.length) {
+      const tube = sl.querySelectorAll('.cpb path, .cpb rect, .cpb g');
+      tl.fromTo(tube, { opacity: 0 }, { opacity: 1, duration: .9, stagger: .04 }, .3);
+      tl.fromTo(cb, { opacity: 0, scale: .3 }, { opacity: 1, scale: 1, duration: 1.1, ease: 'elastic.out(1, .6)', stagger: .18 }, .8);
+    }
     const ecg = sl.querySelector('.ecg path');
     if (ecg) { const L = ecg.getTotalLength(); gsap.fromTo(ecg, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 2.4, ease: 'none', repeat: -1, repeatDelay: .4 }); }
     tl.from(q('.ref'), { opacity: 0, duration: .6 }, 1.2);
@@ -366,7 +415,7 @@
   /* ---------- start ---------- */
   const start = Math.max(0, slides.findIndex(s => '#' + s.id === location.hash));
   cur = start; slides[cur].classList.add('is-active'); slides[cur].setAttribute('aria-hidden', 'false'); smil(slides[cur], true);
-  layoutSlide(slides[cur]);
+  buildCPB(); layoutSlide(slides[cur]);
   ui(); requestAnimationFrame(() => enter(slides[cur]));
   if (document.fonts) document.fonts.ready.then(() => { slides.forEach(s => s.querySelectorAll('.panel').forEach(p => { if (p.dataset.laid) p.dataset.laid = '1'; })); layoutSlide(slides[cur]); });
   addEventListener('resize', () => setTimeout(() => layoutSlide(slides[cur]), 50));

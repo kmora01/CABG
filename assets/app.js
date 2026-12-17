@@ -50,9 +50,9 @@
       <radialGradient id="covGlow" cx=".72" cy=".5" r=".5"><stop offset="0" stop-color="#2B57A6" stop-opacity=".5"/><stop offset="1" stop-color="#2B57A6" stop-opacity="0"/></radialGradient></defs>
       <path d="${edge}" fill="none" stroke="#C9CED6" stroke-width="8" stroke-linecap="round"/><path d="${panel}" fill="url(#covPan)"/><path d="${panel}" fill="url(#covGlow)"/>
       <polygon points="${P ? '612,0 660,0 660,150 636,128 612,150' : '1790,0 1862,0 1862,230 1826,198 1790,230'}" fill="#C8102E"/>`);
-    const hw = P ? 900 : 1080, hh = hw * 760 / 1172;
+    const hw = P ? 860 : 1040, hh = hw * 820 / 1172;
     const hx = P ? 360 - hw * 590 / 1172 : 1440 - hw * 590 / 1172, hyC = P ? y0p + (H - y0p) * .5 : 560;
-    Object.assign(HERO.svg.style, { width: hw + 'px', height: hh + 'px', left: hx + 'px', top: (hyC - hh * 400 / 760) + 'px' });
+    Object.assign(HERO.svg.style, { width: hw + 'px', height: hh + 'px', left: hx + 'px', top: (hyC - hh * 440 / 820) + 'px' });
     HERO.par = HERO.svg;
     HERO.qx = gsap.quickTo(HERO.par, 'x', { duration: 1.4, ease: 'power3.out' }); HERO.qy = gsap.quickTo(HERO.par, 'y', { duration: 1.4, ease: 'power3.out' });
   }
@@ -70,7 +70,6 @@
       .to(tubes, { strokeDashoffset: 0, duration: 2.4, ease: 'power2.inOut', onComplete: () => tubes.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, 1.3)
       .fromTo(q('.hero-anas'), { opacity: 0 }, { opacity: 1, duration: .5 }, 3.5)
       .to(extras, { opacity: 1, duration: .8 }, 3.6)
-      .fromTo(q('.hero-terr'), { opacity: 0 }, { opacity: .55, duration: 2.2, ease: 'sine.inOut' }, 3.9)
       .to(q('.hero-sten'), { opacity: .4, duration: 1.2 }, 4.4);
   }
   addEventListener('mousemove', e => { if (!HERO.qx || slides[cur] !== cover) return; const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5; HERO.qx(nx * 26); HERO.qy(ny * 18); });

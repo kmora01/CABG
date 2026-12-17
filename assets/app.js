@@ -118,8 +118,8 @@
     if (n === cur || busy) return;
     busy = true;
     const a = slides[cur], b = slides[n], dir = n > cur ? 1 : -1;
+    b.classList.add('is-moving'); smil(b, true);   // visible first: GSAP must never measure hidden nodes
     gsap.set([b, ...b.querySelectorAll('*')], { clearProps: 'transform,opacity,filter,clipPath' });
-    b.classList.add('is-moving'); smil(b, true);
     const done = () => {
       a.classList.remove('is-active', 'is-moving'); a.setAttribute('aria-hidden', 'true'); smil(a, false);
       gsap.set([a, ...a.children], { clearProps: 'all' });

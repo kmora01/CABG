@@ -1,6 +1,6 @@
 # Revascularización coronaria quirúrgica
 
-Revisión de tema para el Grupo de Cirugía Cardiovascular — Kevin Mora, MD · Fellow de Cardiología · Fundación Valle del Lili · Universidad Icesi.
+Revisión de tema para el Grupo de Cirugía Cardiovascular — Kevin Mora MD · Fellow de Cardiología · Fundación Valle del Lili · Universidad Icesi.
 
 Presentación web en tres partes: tipos de revascularización quirúrgica, configuraciones de injertos y tipos de anastomosis; cada concepto con su diagrama anatómico animado y la diapositiva del estudio que lo respalda.
 

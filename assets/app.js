@@ -37,8 +37,7 @@
   if (cover && cover.classList.contains('cover')) {
     const cs = cover.querySelector('.cs'); if (cs) cs.classList.add('sr');
     HERO.bg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); HERO.bg.setAttribute('class', 'cov-bg'); HERO.bg.setAttribute('aria-hidden', 'true'); cover.insertBefore(HERO.bg, cover.firstChild);
-    HERO.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); HERO.svg.setAttribute('class', 'cov-hero'); HERO.svg.setAttribute('role', 'img');
-    HERO.svg.setAttribute('aria-label', 'Animación: injerto de arteria mamaria interna izquierda que revasculariza la descendente anterior estenosada'); cover.appendChild(HERO.svg);
+    HERO.svg = cover.querySelector('.cov-anat');
   }
   function svg_set(svg, W, H, html) { svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = html; }
   function buildHero() {
@@ -51,52 +50,28 @@
       <radialGradient id="covGlow" cx=".72" cy=".5" r=".5"><stop offset="0" stop-color="#2B57A6" stop-opacity=".5"/><stop offset="1" stop-color="#2B57A6" stop-opacity="0"/></radialGradient></defs>
       <path d="${edge}" fill="none" stroke="#C9CED6" stroke-width="8" stroke-linecap="round"/><path d="${panel}" fill="url(#covPan)"/><path d="${panel}" fill="url(#covGlow)"/>
       <polygon points="${P ? '612,0 660,0 660,150 636,128 612,150' : '1790,0 1862,0 1862,230 1826,198 1790,230'}" fill="#C8102E"/>`);
-    // heart drawing in "heart coordinates" (same anatomy as the diagrams), placed on the panel
-    const sc = P ? .78 : 1.05, cx = P ? 360 : 1450, cy = P ? y0p + (H - y0p) * .5 : 560;
-    const tx = cx - 500 * sc, ty = cy - 380 * sc;
-    const OUT = 'M395 255 C300 270 245 370 262 480 C282 610 400 712 515 722 C610 715 712 618 735 488 C752 372 690 272 600 255 C540 246 455 246 395 255 Z';
-    const RA = 'M398 258 C330 246 296 300 306 356 C314 396 346 408 366 398 C356 360 372 300 398 258 Z', LAA = 'M642 262 C700 246 730 286 712 322 C700 340 680 336 668 320 C676 300 664 276 642 262 Z';
-    const AO = 'M455 282 C440 190 470 118 545 104 C625 92 680 128 690 190', SVC = 'M420 20 C424 110 420 200 410 262', PA = 'M560 282 C566 226 592 190 640 178 C680 170 712 158 740 140';
-    const LAD = 'M590 288 C600 360 606 450 592 560 C582 620 562 672 540 712', DIAG = 'M598 380 C640 410 668 450 690 510', LCX = 'M600 290 C650 284 705 308 728 368', OM = 'M720 345 C738 410 738 470 716 540';
-    const RCA = 'M455 290 C400 300 330 350 300 430 C280 500 300 580 350 640 C400 690 450 712 500 718', PDA = 'M470 712 C495 682 510 642 515 600', AM = 'M300 520 C350 530 392 548 428 572';
-    const LITA = 'M676 36 C770 120 770 290 706 384 C666 432 630 456 603 470';
-    const RUN = LITA + ' C598 520 588 600 572 650 C560 685 550 700 540 712';
-    const dots = Array.from({ length: 5 }, (_, k) => `<circle r="5" fill="#FFFFFF" filter="url(#hGlow)"><animateMotion dur="3.2s" begin="${-k * .64}s" repeatCount="indefinite" path="${RUN}" keyPoints="0;.3;.62;1" keyTimes="0;.22;.6;1" calcMode="linear"/></circle>`).join('');
-    const line = (d, w, c, o = 1, cls = '') => `<path class="${cls}" d="${d}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    svg_set(HERO.svg, W, H, `<defs>
-        <filter id="hGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <filter id="hSoft"><feGaussianBlur stdDeviation="22"/></filter>
-        <radialGradient id="hFill" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A64B8" stop-opacity=".38"/><stop offset="1" stop-color="#0E1E3F" stop-opacity=".1"/></radialGradient>
-      </defs>
-      <g class="hero-par"><g transform="translate(${tx} ${ty}) scale(${sc})">
-        <g transform="translate(500 470)"><g><animateTransform attributeName="transform" type="scale" values="1;1.022;.996;1.01;1" keyTimes="0;.1;.24;.34;1" dur="1.05s" repeatCount="indefinite"/><g transform="translate(-500 -470)">
-          <path d="${OUT}" fill="url(#hFill)"/>
-          <ellipse class="hero-terr" cx="598" cy="590" rx="96" ry="128" transform="rotate(-14 598 590)" fill="#5B8BE0" opacity=".35" filter="url(#hSoft)"/>
-          ${line(OUT, 2.6, '#DCE4F5', .75)}${line(RA, 2, '#DCE4F5', .5)}${line(LAA, 2, '#DCE4F5', .5)}
-          ${line(SVC, 2, '#DCE4F5', .4)}${line(PA, 2, '#DCE4F5', .4)}${line(AO, 2.4, '#DCE4F5', .55)}
-          <g filter="url(#hGlow)">${[RCA, LCX, LAD].map(d => line(d, 3.4, '#F4B7C0', .95, 'hero-cor')).join('')}${[DIAG, OM, PDA, AM].map(d => line(d, 2.4, '#F4B7C0', .7, 'hero-cor')).join('')}</g>
-          <g class="hero-sten"><circle cx="596" cy="372" r="11" fill="none" stroke="#FF5A6E" stroke-width="3"><animate attributeName="r" values="9;20;9" dur="2.2s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".9;0;.9" dur="2.2s" repeatCount="indefinite"/></circle><circle cx="596" cy="372" r="5" fill="#FF5A6E"/></g>
-          <g filter="url(#hGlow)">${line(LITA, 6, '#FF5A6E', 1, 'hero-graft')}</g>
-          <g class="hero-anas"><circle cx="603" cy="470" r="8" fill="#FFFFFF"/><circle cx="603" cy="470" r="8" fill="none" stroke="#FFFFFF" stroke-width="2"><animate attributeName="r" values="8;24" dur="1.4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".8;0" dur="1.4s" repeatCount="indefinite"/></circle></g>
-          <g class="hero-flow">${dots}</g>
-        </g></g></g>
-      </g></g>`);
-    HERO.par = HERO.svg.querySelector('.hero-par');
+    const hw = P ? 900 : 1080, hh = hw * 760 / 1172;
+    const hx = P ? 360 - hw * 590 / 1172 : 1440 - hw * 590 / 1172, hyC = P ? y0p + (H - y0p) * .5 : 560;
+    Object.assign(HERO.svg.style, { width: hw + 'px', height: hh + 'px', left: hx + 'px', top: (hyC - hh * 400 / 760) + 'px' });
+    HERO.par = HERO.svg;
     HERO.qx = gsap.quickTo(HERO.par, 'x', { duration: 1.4, ease: 'power3.out' }); HERO.qy = gsap.quickTo(HERO.par, 'y', { duration: 1.4, ease: 'power3.out' });
   }
   function playHero() {
-    if (!HERO.svg || !HERO.svg.querySelector('.hero-graft')) return;
-    const q = s => HERO.svg.querySelectorAll(s), g = HERO.svg.querySelector('.hero-graft'), L = g.getTotalLength();
-    gsap.killTweensOf([g, ...q('.hero-cor'), ...q('.hero-flow'), ...q('.hero-anas'), ...q('.hero-terr'), ...q('.hero-sten')]);
-    const T = gsap.timeline();
-    q('.hero-cor').forEach(p => { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.style.strokeDashoffset = l; });
-    T.to(q('.hero-cor'), { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut', stagger: .08 }, .2)
-     .fromTo(q('.hero-sten'), { opacity: 0 }, { opacity: 1, duration: .5 }, 1.2)
-     .fromTo(g, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 2.2, ease: 'power2.inOut' }, 1.6)
-     .fromTo(q('.hero-anas'), { opacity: 0, scale: 0, transformOrigin: '603px 470px' }, { opacity: 1, scale: 1, duration: .6, ease: 'back.out(3)' }, 3.6)
-     .fromTo(q('.hero-flow'), { opacity: 0 }, { opacity: 1, duration: .8 }, 3.7)
-     .fromTo(q('.hero-terr'), { attr: { fill: '#5B8BE0' }, opacity: .35 }, { attr: { fill: '#FF5A6E' }, opacity: .42, duration: 2.4, ease: 'sine.inOut' }, 4)
-     .to(q('.hero-sten'), { opacity: .35, duration: 1.2 }, 4.4);
+    if (!HERO.svg) return;
+    const q = sel => [...HERO.svg.querySelectorAll(sel)];
+    const tubes = q('.hero-graft path').filter(p => !p.getAttribute('stroke-dasharray'));
+    const extras = q('.hero-graft path[stroke-dasharray], .hero-graft circle');
+    gsap.killTweensOf([...tubes, ...extras, ...q('.hero-anas'), ...q('.hero-terr'), ...q('.hero-sten')]);
+    tubes.forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+    gsap.timeline()
+      .fromTo(HERO.svg, { opacity: 0, scale: .92, transformOrigin: '50% 55%' }, { opacity: 1, scale: 1, duration: 1.4, ease: 'expo.out' }, 0)
+      .fromTo(q('.hero-sten'), { opacity: 0 }, { opacity: 1, duration: .6 }, .9)
+      .set(extras, { opacity: 0 }, 0)
+      .to(tubes, { strokeDashoffset: 0, duration: 2.4, ease: 'power2.inOut', onComplete: () => tubes.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, 1.3)
+      .fromTo(q('.hero-anas'), { opacity: 0 }, { opacity: 1, duration: .5 }, 3.5)
+      .to(extras, { opacity: 1, duration: .8 }, 3.6)
+      .fromTo(q('.hero-terr'), { opacity: 0 }, { opacity: .55, duration: 2.2, ease: 'sine.inOut' }, 3.9)
+      .to(q('.hero-sten'), { opacity: .4, duration: 1.2 }, 4.4);
   }
   addEventListener('mousemove', e => { if (!HERO.qx || slides[cur] !== cover) return; const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5; HERO.qx(nx * 26); HERO.qy(ny * 18); });
 
@@ -178,7 +153,7 @@
     tl.from(q('.dn'), { opacity: 0, scale: 1.6, filter: 'blur(20px)', duration: 1.1, ease: 'power4.out' }, 0);
     tl.from(q('.dl'), { opacity: 0, y: 30, duration: .8 }, .6);
     tl.from(q('.cs,.cn,.cr,.gs,.gn'), { opacity: 0, y: 24, duration: .7, stagger: .12 }, .5);
-    if (sl === cover) { tl.fromTo(sl.querySelectorAll('.cov-bg, .cov-hero'), { opacity: 0 }, { opacity: 1, duration: 1 }, 0); playHero(); }
+    if (sl === cover) { tl.fromTo(sl.querySelectorAll('.cov-bg'), { opacity: 0 }, { opacity: 1, duration: 1 }, 0); playHero(); }
     const ecg = sl.querySelector('.ecg path');
     if (ecg) { const L = ecg.getTotalLength(); gsap.fromTo(ecg, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 2.4, ease: 'none', repeat: -1, repeatDelay: .4 }); }
     tl.from(q('.ref'), { opacity: 0, duration: .6 }, 1.2);

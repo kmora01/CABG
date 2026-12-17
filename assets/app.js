@@ -7,8 +7,19 @@
   let cur = 0, busy = false, paused = false;
 
   /* ---------- fit 1920x1080 stage to the window ---------- */
+  let portrait = null;
   function fit() {
-    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const p = innerWidth / innerHeight < .82;
+    if (p !== portrait) {
+      portrait = p; document.body.classList.toggle('portrait', p);
+      stage.style.width = (p ? 720 : 1920) + 'px'; stage.style.height = (p ? 1280 : 1080) + 'px';
+      document.querySelectorAll('.panel').forEach(x => { if (x.dataset.laid) x.dataset.laid = '1'; });
+      if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => layoutSlide(slides[cur]), 0);
+    }
+    const PH = p ? Math.max(1280, Math.round(720 * innerHeight / innerWidth)) : 1080;
+    if (p) { stage.style.height = PH + 'px'; document.documentElement.style.setProperty('--ex', (PH - 1280) + 'px'); }
+    document.querySelectorAll('.slide.cover > svg:first-of-type, .slide.divider > svg').forEach(v => v.setAttribute('preserveAspectRatio', p ? 'none' : 'xMidYMid meet'));
+    const s = Math.min(innerWidth / (p ? 720 : 1920), innerHeight / PH);
     stage.style.transform = `translate(-50%,-50%) scale(${s})`;
   }
   addEventListener('resize', fit); fit();
@@ -71,8 +82,12 @@
       tl.from(fills, { opacity: 0, scale: .6, transformOrigin: '50% 50%', transformBox: 'fill-box', duration: .6, ease: 'back.out(1.6)', stagger: { amount: .9 } }, .3 + T0);
       paths.forEach(p => { let L = 0; try { L = p.getTotalLength(); } catch (e) {} if (L > 0) { p.style.strokeDasharray = L; p.style.strokeDashoffset = L; } });
       tl.to(paths, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: { amount: 1.2 }, onComplete: () => paths.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, .5 + T0);
-      tl.from([...panel.querySelectorAll('.pill')], { opacity: 0, scale: .6, y: 10, duration: .45, ease: 'back.out(2)', stagger: .09 }, 1.5 + T0);
-      tl.from([...panel.querySelectorAll('.chip')], { opacity: 0, y: 16, duration: .4, stagger: .06 }, 1.7 + T0);
+      tl.fromTo([...panel.querySelectorAll('.pill')], { opacity: 0, scale: .6, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: .45, ease: 'back.out(2)', stagger: .09, clearProps: 'transform' }, 1.5 + T0);
+      tl.fromTo([...panel.querySelectorAll('.chip')], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .4, stagger: .06, clearProps: 'transform' }, 1.7 + T0);
+      const lds = [...panel.querySelectorAll('svg.leaders path')];
+      lds.forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+      tl.to(lds, { strokeDashoffset: 0, duration: .6, ease: 'power2.out', stagger: .05, onComplete: () => lds.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, 1.35 + T0);
+      tl.from([...panel.querySelectorAll('svg.leaders circle')], { opacity: 0, scale: 0, transformOrigin: '50% 50%', transformBox: 'fill-box', duration: .4, ease: 'back.out(3)', stagger: .05 }, 1.3 + T0);
     }
     const cards = [...sl.querySelectorAll('.card')];
     if (cards.length) {
@@ -88,13 +103,63 @@
       tl.from([...sl.querySelectorAll('.rl')], { opacity: 0, x: -14, duration: .4, stagger: .04 }, .7 + T0);
     }
     tl.from(q('.msg'), { opacity: 0, x: 60, duration: .8, ease: 'power3.out' }, .7);
-    tl.from([...sl.querySelectorAll('.agrow .ag')], { opacity: 0, y: 70, duration: .8, ease: 'power3.out', stagger: .15 }, .25 + T0);
+    const ags = [...sl.querySelectorAll('.agrow .ag')];
+    if (ags.length) {
+      tl.fromTo(ags, { opacity: 0, scale: .6, y: 80 }, { opacity: 1, scale: 1, y: 0, duration: 1.1, ease: 'elastic.out(1, .75)', stagger: .14 }, .25 + T0);
+      tl.add(() => floatAll(ags), 1.6 + T0);
+    }
     tl.from(q('.dn'), { opacity: 0, scale: 1.6, filter: 'blur(20px)', duration: 1.1, ease: 'power4.out' }, 0);
     tl.from(q('.dl'), { opacity: 0, y: 30, duration: .8 }, .6);
     tl.from(q('.cs,.cn,.cr,.gs,.gn'), { opacity: 0, y: 24, duration: .7, stagger: .12 }, .5);
     const ecg = sl.querySelector('.ecg path');
     if (ecg) { const L = ecg.getTotalLength(); gsap.fromTo(ecg, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 2.4, ease: 'none', repeat: -1, repeatDelay: .4 }); }
     tl.from(q('.ref'), { opacity: 0, duration: .6 }, 1.2);
+  }
+
+
+  /* ---------- callout layout + leader lines (measured at runtime, so every line reaches its label) ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function layoutPanel(panel) {
+    const pills = [...panel.querySelectorAll('.pill')];
+    if (!pills.length || !panel.offsetWidth) return;
+    const W = panel.offsetWidth, H = panel.offsetHeight, M = 18, GAP = portrait ? 14 : 10;
+    const bottom = H - (panel.querySelector('.chip') ? (portrait ? 92 : 76) : M);
+    ['L', 'R'].forEach(side => {
+      const items = pills.filter(p => p.dataset.side === side).map(p => ({ p, want: +p.dataset.y }));
+      items.forEach(it => { it.p.style.maxWidth = portrait ? '420px' : '300px'; it.h = it.p.offsetHeight; it.w = it.p.offsetWidth; });
+      items.sort((a, b) => a.want - b.want);
+      let y = M; items.forEach(it => { it.top = Math.max(it.want - it.h / 2, y); y = it.top + it.h + GAP; });
+      let lim = bottom; for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (it.top + it.h > lim) it.top = lim - it.h; lim = it.top - GAP; }
+      items.forEach(it => { it.p.style.top = Math.round(it.top) + 'px'; it.p.style.left = Math.round(side === 'L' ? M : W - M - it.w) + 'px'; });
+    });
+    let cx = 22; panel.querySelectorAll('.chip').forEach(c => { c.style.left = cx + 'px'; c.style.top = (H - 18 - c.offsetHeight) + 'px'; cx += c.offsetWidth + 12; });
+    let svg = panel.querySelector('svg.leaders');
+    if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'leaders'); svg.setAttribute('aria-hidden', 'true'); panel.insertBefore(svg, pills[0]); }
+    svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    let out = '';
+    pills.forEach(p => {
+      if (p.dataset.ax === undefined) return;
+      const ax = +p.dataset.ax, ay = +p.dataset.ay, L = p.offsetLeft, T = p.offsetTop, w = p.offsetWidth, h = p.offsetHeight;
+      let ex, ey;
+      if (ax < L) { ex = L; ey = T + h / 2; } else if (ax > L + w) { ex = L + w; ey = T + h / 2; }
+      else { ex = Math.min(Math.max(ax, L + 14), L + w - 14); ey = ay < T ? T : T + h; }
+      const c = getComputedStyle(p).color;
+      const d = `M${ex.toFixed(1)} ${ey.toFixed(1)} L${ax} ${ay}`;
+      out += `<path class="ld-halo" d="${d}" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-linecap="round"/>` +
+             `<path class="ld" d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
+             `<circle class="ld-dot" cx="${ax}" cy="${ay}" r="6.5" fill="#fff" stroke="${c}" stroke-width="3"/>`;
+    });
+    svg.innerHTML = out;
+    panel.dataset.laid = document.fonts && document.fonts.status === 'loaded' ? '2' : '1';
+  }
+  function layoutSlide(sl) { sl.querySelectorAll('.panel').forEach(p => { if (p.dataset.laid !== '2') layoutPanel(p); }); }
+
+  /* ---------- free floating (agenda circles) ---------- */
+  const R = gsap.utils.random;
+  function floatAll(els) {
+    els.forEach(el => {
+      gsap.to(el, { x: () => R(-26, 26), y: () => R(-30, 30), rotation: () => R(-3, 3), duration: () => R(2.6, 4.4), ease: 'sine.inOut', repeat: -1, yoyo: true, repeatRefresh: true, overwrite: 'auto' });
+    });
   }
 
   /* ---------- MORPH transition (PowerPoint-style "Transformación") ----------
@@ -119,8 +184,10 @@
     busy = true;
     const a = slides[cur], b = slides[n], dir = n > cur ? 1 : -1;
     b.classList.add('is-moving'); smil(b, true);   // visible first: GSAP must never measure hidden nodes
+    layoutSlide(b);
     gsap.set([b, ...b.querySelectorAll('*')], { clearProps: 'transform,opacity,filter,clipPath' });
     const done = () => {
+      gsap.killTweensOf(a.querySelectorAll('.ag'));
       a.classList.remove('is-active', 'is-moving'); a.setAttribute('aria-hidden', 'true'); smil(a, false);
       gsap.set([a, ...a.children], { clearProps: 'all' });
       gsap.set([b, ...b.children], { clearProps: 'zIndex,backgroundColor,boxShadow,transform,opacity,filter,clipPath,transformOrigin' });
@@ -239,6 +306,9 @@
   /* ---------- start ---------- */
   const start = Math.max(0, slides.findIndex(s => '#' + s.id === location.hash));
   cur = start; slides[cur].classList.add('is-active'); slides[cur].setAttribute('aria-hidden', 'false'); smil(slides[cur], true);
+  layoutSlide(slides[cur]);
   ui(); requestAnimationFrame(() => enter(slides[cur]));
+  if (document.fonts) document.fonts.ready.then(() => { slides.forEach(s => s.querySelectorAll('.panel').forEach(p => { if (p.dataset.laid) p.dataset.laid = '1'; })); layoutSlide(slides[cur]); });
+  addEventListener('resize', () => setTimeout(() => layoutSlide(slides[cur]), 50));
   addEventListener('hashchange', () => { const i = slides.findIndex(s => '#' + s.id === location.hash); if (i >= 0 && i !== cur) go(i); });
 })();

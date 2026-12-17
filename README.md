@@ -6,4 +6,4 @@ Presentación web en tres partes: tipos de revascularización quirúrgica, confi
 
 **Navegación:** ← → o espacio · `M` índice · `F` pantalla completa · `N` notas · `P` pausar animaciones · deslizar en pantallas táctiles. Cada diapositiva tiene su propia dirección (`#id`).
 
-Sitio estático: `index.html` + `assets/`. Sin dependencias de compilación (GSAP y Google Fonts por CDN).
+Sitio estático: `index.html` + `assets/`. Sin dependencias de compilación (GSAP y tipografías Inter incluidos en assets; en Mac/iPhone usa SF Pro del sistema).

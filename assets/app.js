@@ -15,7 +15,7 @@
       stage.style.width = (p ? 720 : 1920) + 'px'; stage.style.height = (p ? 1280 : 1080) + 'px';
       document.querySelectorAll('.panel').forEach(x => { if (x.dataset.laid) x.dataset.laid = '1'; });
       setTimeout(() => { if (typeof buildCPB === 'function') buildCPB(); }, 0);
-      if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => { layoutSlide(slides[cur]); if (typeof layoutBubbles === 'function') layoutBubbles(slides[cur]); }, 0);
+      if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => { layoutSlide(slides[cur]); if (typeof layoutRing === 'function') layoutRing(slides[cur]); }, 0);
     }
     const PH = p ? Math.max(1280, Math.round(720 * innerHeight / innerWidth)) : 1080;
     if (p) { stage.style.height = PH + 'px'; document.documentElement.style.setProperty('--ex', (PH - 1280) + 'px'); }
@@ -146,11 +146,14 @@
       tl.from([...sl.querySelectorAll('.rl')], { opacity: 0, x: -14, duration: .4, stagger: .04 }, .7 + T0);
     }
     tl.from(q('.msg'), { opacity: 0, x: 60, duration: .8, ease: 'power3.out' }, .7);
+    const hubEl = sl.querySelector('.hub');
+    if (hubEl) layoutRing(sl);
+    if (hubEl && !top) { tl.fromTo(hubEl, { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: 1, ease: 'expo.out', clearProps: 'scale' }, .1); }
     const bubs = [...sl.querySelectorAll('.bub-in')];
     if (bubs.length) {
-      layoutBubbles(sl);
+      layoutRing(sl);
       tl.fromTo(bubs, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 1, ease: 'elastic.out(1, .6)', stagger: { each: .06, from: 'random' } }, .45 + T0);
-      tl.add(() => floatAll(bubs), 1.5 + T0);
+      tl.add(() => floatAll(bubs, .45), 1.5 + T0);
     }
     const ags = [...sl.querySelectorAll('.agrow .ag')];
     if (ags.length) {
@@ -211,9 +214,9 @@
 
   /* ---------- free floating (agenda circles) ---------- */
   const R = gsap.utils.random;
-  function floatAll(els) {
+  function floatAll(els, amp = 1) {
     els.forEach(el => {
-      gsap.to(el, { x: () => R(-26, 26), y: () => R(-30, 30), rotation: () => R(-3, 3), duration: () => R(2.6, 4.4), ease: 'sine.inOut', repeat: -1, yoyo: true, repeatRefresh: true, overwrite: 'auto' });
+      gsap.to(el, { x: () => R(-26, 26) * amp, y: () => R(-30, 30) * amp, rotation: () => R(-3, 3), duration: () => R(2.6, 4.4), ease: 'sine.inOut', repeat: -1, yoyo: true, repeatRefresh: true, overwrite: 'auto' });
     });
   }
 
@@ -246,6 +249,34 @@
       b.style.top = Math.max(0, Math.min(H - d, r * rh + (rh - d) / 2 + (Math.random() - .5) * rh * .14)) + 'px';
     });
   }
+  // central hub: title inside a circle, everything else orbits around it
+  function makeHub(sl, parts, cls) { const h = document.createElement('div'); h.className = 'hub ' + (cls || ''); h.dataset.depth = '0.006'; parts.forEach(p => p && h.appendChild(p)); sl.insertBefore(h, sl.firstElementChild); return h; }
+  slides.forEach(sl => { if (sl.querySelector('.bubbles')) makeHub(sl, [sl.querySelector('.dn'), sl.querySelector('.dt')], 'hub-dark'); });
+  const agSl = document.getElementById('agenda');
+  if (agSl && agSl.querySelector('.agrow')) { makeHub(agSl, [agSl.querySelector('.tag'), agSl.querySelector('.t1')], 'hub-light'); agSl.querySelector('.agrow').classList.add('orbit'); }
+  function layoutRing(sl) {
+    const W = stage.offsetWidth, H = stage.offsetHeight, P = portrait;
+    const hub = sl.querySelector('.hub'); if (!hub) return;
+    const isAg = sl.id === 'agenda';
+    const cx = W / 2, cy = P ? H * .5 : (isAg ? 630 : 560);
+    const HD = P ? (isAg ? 330 : 400) : (isAg ? 420 : 540);
+    Object.assign(hub.style, { width: HD + 'px', height: HD + 'px', left: (cx - HD / 2) + 'px', top: (cy - HD / 2) + 'px' });
+    if (isAg) {
+      const ws = [...sl.querySelectorAll('.agw')], D = P ? 250 : 330;
+      const pos = P ? [[cx, cy - 340], [cx - 175, cy + 330], [cx + 175, cy + 330]] : [[cx, cy - 395], [cx - 570, cy + 60], [cx + 570, cy + 60]];
+      ws.forEach((w, i) => Object.assign(w.style, { width: D + 'px', height: D + 'px', left: (pos[i][0] - D / 2) + 'px', top: (pos[i][1] - D / 2) + 'px' }));
+      return;
+    }
+    const bs = [...sl.querySelectorAll('.bub')], n = bs.length;
+    const rx = P ? 290 : 730, ry = P ? Math.min(610, H * .4) : 410, D0 = P ? 108 : 172;
+    bs.forEach((b, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n + (i % 2 ? .05 : -.05);
+      const d = D0 * (0.86 + 0.2 * Math.min(1, b.textContent.length / 40));
+      const jr = 1 + (Math.random() - .5) * .08;
+      const x = cx + Math.cos(a) * rx * jr, y = cy + Math.sin(a) * ry * jr;
+      Object.assign(b.style, { width: d + 'px', height: d + 'px', left: Math.max(4, Math.min(W - d - 4, x - d / 2)) + 'px', top: Math.max(4, Math.min(H - d - 4, y - d / 2)) + 'px' });
+    });
+  }
   // wrap agenda circles so the float (inner) and the mouse offset (outer) never fight
   document.querySelectorAll('.agrow .ag').forEach(ag => { const w = document.createElement('div'); w.className = 'agw'; w.dataset.depth = (0.015 + Math.random() * 0.02).toFixed(3); ag.parentNode.insertBefore(w, ag); w.appendChild(ag); });
 
@@ -257,7 +288,7 @@
   function centreIn(el, sl) { let x = el.offsetWidth / 2, y = el.offsetHeight / 2, n = el; while (n && n !== sl) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
   addEventListener('mousemove', e => {
     const sl = slides[cur]; if (!sl || busy) return;
-    const els = sl.querySelectorAll('.bub, .agw'); if (!els.length) return;
+    const els = sl.querySelectorAll('.bub, .agw, .hub'); if (!els.length) return;
     const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth;
     const px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k;
     const cx = stage.offsetWidth / 2, cy = stage.offsetHeight / 2;
@@ -265,7 +296,7 @@
       const [ex, ey] = centreIn(el, sl), dep = +el.dataset.depth;
       let mx = (px - cx) * dep * 3, my = (py - cy) * dep * 3;           // parallax: follows the pointer
       const dx = ex - px, dy = ey - py, dist = Math.hypot(dx, dy) || 1, R = el.offsetWidth * .9 + 140;
-      if (dist < R) { const f = (1 - dist / R) ** 1.6 * 90; mx += dx / dist * f; my += dy / dist * f; }  // repel near the cursor
+      if (dist < R && !el.classList.contains('hub')) { const f = (1 - dist / R) ** 1.6 * 90; mx += dx / dist * f; my += dy / dist * f; }  // repel near the cursor
       const m = moverOf(el); m.x(mx); m.y(my);
     });
   });
@@ -292,11 +323,11 @@
     busy = true;
     const a = slides[cur], b = slides[n], dir = n > cur ? 1 : -1;
     b.classList.add('is-moving'); smil(b, true);   // visible first: GSAP must never measure hidden nodes
-    layoutSlide(b); layoutBubbles(b);
+    layoutSlide(b); layoutRing(b);
     gsap.set([b, ...b.querySelectorAll('*')], { clearProps: 'transform,opacity,filter,clipPath' });
     const done = () => {
       gsap.killTweensOf(a.querySelectorAll('.ag, .bub-in'));
-      gsap.set(a.querySelectorAll('.bub, .agw'), { x: 0, y: 0 });
+      gsap.set(a.querySelectorAll('.bub, .agw, .hub'), { x: 0, y: 0 });
       a.classList.remove('is-active', 'is-moving'); a.setAttribute('aria-hidden', 'true'); smil(a, false);
       gsap.set([a, ...a.children], { clearProps: 'all' });
       gsap.set([b, ...b.children], { clearProps: 'zIndex,backgroundColor,boxShadow,transform,opacity,filter,clipPath,transformOrigin' });
@@ -415,7 +446,7 @@
   /* ---------- start ---------- */
   const start = Math.max(0, slides.findIndex(s => '#' + s.id === location.hash));
   cur = start; slides[cur].classList.add('is-active'); slides[cur].setAttribute('aria-hidden', 'false'); smil(slides[cur], true);
-  buildCPB(); layoutSlide(slides[cur]);
+  buildCPB(); layoutSlide(slides[cur]); layoutRing(slides[cur]);
   ui(); requestAnimationFrame(() => enter(slides[cur]));
   if (document.fonts) document.fonts.ready.then(() => { slides.forEach(s => s.querySelectorAll('.panel').forEach(p => { if (p.dataset.laid) p.dataset.laid = '1'; })); layoutSlide(slides[cur]); });
   addEventListener('resize', () => setTimeout(() => layoutSlide(slides[cur]), 50));

@@ -170,6 +170,7 @@ svg.leaders{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .lg-light,.lg-sep.lg-light{display:none}
 .cov-logos .lg-light{display:none}
 .slide.cover .cov-logos{top:820px}
+.slide.cover .cov-hero{position:absolute;left:0;top:0;pointer-events:none}
 :root{--ex:0px}
 /* ===== Portrait / phone layout: 720 × 1280 stage, blocks re-flowed ===== */
 .slide{width:100%!important;height:100%!important}

@@ -49,43 +49,46 @@
 
   /* ---------- per-slide entrance choreography ---------- */
   let tl = null;
-  function enter(sl) {
+  // top=true: top-level blocks are handled by the morph; only build the inner detail here
+  function enter(sl, top) {
     if (tl) tl.kill();
     tl = gsap.timeline();
-    const q = s => [...sl.querySelectorAll(s)];
-    const words = q('.word');
+    const q = s => [...sl.querySelectorAll(s)].filter(e => !(top && e.parentElement === sl));
+    const words = [...sl.querySelectorAll('.word')].filter(w => !(top && top.has(w.closest('.t1,.t3,.ct,.dt,.gt'))));
     if (reduce) { gsap.set(sl.querySelectorAll('*'), { clearProps: 'opacity,transform' }); return; }
+    const T0 = top ? .25 : 0;
     tl.from(q('.tag,.num,.t2,.ctag'), { opacity: 0, y: -14, duration: .5, stagger: .06 }, 0);
-    if (words.length) tl.from(words, { opacity: 0, y: 60, rotateX: -50, transformOrigin: '50% 100%', duration: .7, ease: 'power3.out', stagger: .035 }, .05);
+    if (words.length) tl.from(words, { opacity: 0, y: 60, rotateX: -50, transformOrigin: '50% 100%', duration: .7, ease: 'power3.out', stagger: .035 }, .05 + T0);
     tl.from(q('.lead'), { opacity: 0, x: -50, duration: .7, ease: 'power3.out' }, .25);
     tl.from(q('.scen'), { opacity: 0, x: -50, duration: .7, ease: 'power3.out' }, .4);
     const panel = sl.querySelector('.panel');
     if (panel) {
-      tl.from(panel, { opacity: 0, scale: .94, y: 30, duration: .9, ease: 'power3.out' }, .15);
+      if (!top) tl.from(panel, { opacity: 0, scale: .94, y: 30, duration: .9, ease: 'power3.out' }, .15);
       const svg = panel.querySelector('svg');
-      // draw every open stroke (vessels, grafts, circuit, instruments) in document order
       const paths = [...svg.querySelectorAll('path, line, polyline')].filter(p => (p.getAttribute('fill') === 'none' || p.tagName !== 'path') && !p.getAttribute('stroke-dasharray') && !p.closest('defs'));
       const fills = [...svg.querySelectorAll('ellipse, rect, polygon, path')].filter(p => !paths.includes(p) && !p.closest('defs'));
-      tl.from(fills, { opacity: 0, duration: .6, stagger: { amount: .5 } }, .3);
+      // the diagram assembles piece by piece
+      tl.from(fills, { opacity: 0, scale: .6, transformOrigin: '50% 50%', transformBox: 'fill-box', duration: .6, ease: 'back.out(1.6)', stagger: { amount: .9 } }, .3 + T0);
       paths.forEach(p => { let L = 0; try { L = p.getTotalLength(); } catch (e) {} if (L > 0) { p.style.strokeDasharray = L; p.style.strokeDashoffset = L; } });
-      tl.to(paths, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: { amount: 1.1 }, onComplete: () => paths.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, .45);
-      tl.from(q('.panel .pill'), { opacity: 0, scale: .6, y: 10, duration: .45, ease: 'back.out(2)', stagger: .09 }, 1.4);
-      tl.from(q('.panel .chip'), { opacity: 0, y: 16, duration: .4, stagger: .06 }, 1.6);
+      tl.to(paths, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut', stagger: { amount: 1.2 }, onComplete: () => paths.forEach(p => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; }) }, .5 + T0);
+      tl.from([...panel.querySelectorAll('.pill')], { opacity: 0, scale: .6, y: 10, duration: .45, ease: 'back.out(2)', stagger: .09 }, 1.5 + T0);
+      tl.from([...panel.querySelectorAll('.chip')], { opacity: 0, y: 16, duration: .4, stagger: .06 }, 1.7 + T0);
     }
-    if (q('.card').length) {
-      tl.from(q('.card'), { opacity: 0, y: 50, rotateX: -25, transformOrigin: '50% 0%', duration: .7, ease: 'power3.out', stagger: .1 }, .3);
-      q('.card .v').forEach((v, i) => countUp(v, .5 + i * .1));
+    const cards = [...sl.querySelectorAll('.card')];
+    if (cards.length) {
+      tl.from(cards, { opacity: 0, y: 50, rotateX: -25, transformOrigin: '50% 0%', duration: .7, ease: 'power3.out', stagger: .1 }, .3 + T0);
+      sl.querySelectorAll('.card .v').forEach((v, i) => countUp(v, .5 + T0 + i * .1));
     }
-    if (q('.res').length) {
-      tl.from(q('.res'), { opacity: 0, y: 40, duration: .7, ease: 'power3.out' }, .55);
-      tl.from(q('.rb'), { scaleX: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'power3.out', stagger: .12 }, .85);
-      tl.from(q('.res rect'), { opacity: 0, y: -30, duration: .5, ease: 'bounce.out', stagger: .12 }, .9);
-      tl.from(q('.res line'), { opacity: 0, duration: .5, stagger: .08 }, .8);
-      q('.rv').forEach((v, i) => countUp(v, .9 + i * .1));
-      tl.from(q('.rl'), { opacity: 0, x: -14, duration: .4, stagger: .04 }, .7);
+    if (sl.querySelector('.res')) {
+      if (!top) tl.from(q('.res'), { opacity: 0, y: 40, duration: .7, ease: 'power3.out' }, .55);
+      tl.from([...sl.querySelectorAll('.rb')], { scaleX: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'power3.out', stagger: .12 }, .85 + T0);
+      tl.from([...sl.querySelectorAll('.res rect')], { opacity: 0, y: -30, duration: .5, ease: 'bounce.out', stagger: .12 }, .9 + T0);
+      tl.from([...sl.querySelectorAll('.res line')], { opacity: 0, duration: .5, stagger: .08 }, .8 + T0);
+      sl.querySelectorAll('.rv').forEach((v, i) => countUp(v, .9 + T0 + i * .1));
+      tl.from([...sl.querySelectorAll('.rl')], { opacity: 0, x: -14, duration: .4, stagger: .04 }, .7 + T0);
     }
     tl.from(q('.msg'), { opacity: 0, x: 60, duration: .8, ease: 'power3.out' }, .7);
-    tl.from(q('.agrow .ag'), { opacity: 0, y: 70, duration: .8, ease: 'power3.out', stagger: .15 }, .25);
+    tl.from([...sl.querySelectorAll('.agrow .ag')], { opacity: 0, y: 70, duration: .8, ease: 'power3.out', stagger: .15 }, .25 + T0);
     tl.from(q('.dn'), { opacity: 0, scale: 1.6, filter: 'blur(20px)', duration: 1.1, ease: 'power4.out' }, 0);
     tl.from(q('.dl'), { opacity: 0, y: 30, duration: .8 }, .6);
     tl.from(q('.cs,.cn,.cr,.gs,.gn'), { opacity: 0, y: 24, duration: .7, stagger: .12 }, .5);
@@ -94,38 +97,80 @@
     tl.from(q('.ref'), { opacity: 0, duration: .6 }, 1.2);
   }
 
-  /* ---------- transitions ---------- */
-  const isDiv = s => s.classList.contains('divider') || s.classList.contains('cover');
-  const pairOf = (a, b) => b.id === a.id + '-ev' || a.id === b.id + '-ev';
-  function go(n, from = 'nav') {
+  /* ---------- MORPH transition (PowerPoint-style "Transformación") ----------
+     Blocks that play the same role on both slides glide and resize from the old
+     place to the new one; blocks that only exist on the old slide dissolve, and
+     blocks that only exist on the new slide are built up piece by piece. */
+  const ROLE = [
+    ['title', 't1 t3 ct dt gt'], ['tag', 'tag ctag'], ['num', 'num dn'], ['sub', 't2 cs dl gs'],
+    ['lead', 'lead'], ['box', 'scen msg'], ['panel', 'panel res'], ['row', 'stats agrow'],
+    ['ref', 'ref cr'], ['name', 'cn gn']
+  ];
+  const TEXT = new Set(['title', 'tag', 'num', 'sub', 'ref', 'name']);
+  function roleOf(el) { for (const [k, cls] of ROLE) if (cls.split(' ').some(c => el.classList.contains(c))) return k; return null; }
+  function blocks(sl) { return [...sl.children].filter(e => !e.matches('aside')); }
+  function rectIn(el, base, s) { const r = el.getBoundingClientRect(); return { x: (r.left - base.left) / s, y: (r.top - base.top) / s, w: r.width / s, h: r.height / s }; }
+  const fz = el => parseFloat(getComputedStyle(el).fontSize) || 16;
+  const transparent = c => { const m = c.match(/[\d.]+/g); return m ? `rgba(${m[0]},${m[1]},${m[2]},0)` : 'rgba(0,0,0,0)'; };
+
+  function go(n) {
     n = Math.max(0, Math.min(N - 1, n));
     if (n === cur || busy) return;
     busy = true;
     const a = slides[cur], b = slides[n], dir = n > cur ? 1 : -1;
+    gsap.set([b, ...b.querySelectorAll('*')], { clearProps: 'transform,opacity,filter,clipPath' });
     b.classList.add('is-moving'); smil(b, true);
-    gsap.set(b, { clearProps: 'all' });
     const done = () => {
       a.classList.remove('is-active', 'is-moving'); a.setAttribute('aria-hidden', 'true'); smil(a, false);
-      gsap.set(a, { clearProps: 'all' });
+      gsap.set([a, ...a.children], { clearProps: 'all' });
+      gsap.set([b, ...b.children], { clearProps: 'zIndex,backgroundColor,boxShadow,transform,opacity,filter,clipPath,transformOrigin' });
       b.classList.add('is-active'); b.classList.remove('is-moving'); b.setAttribute('aria-hidden', 'false');
       cur = n; busy = false; ui();
     };
-    const T = gsap.timeline({ onComplete: done, defaults: { duration: reduce ? .35 : 1.05, ease: 'power3.inOut' } });
-    if (reduce) { T.fromTo(b, { opacity: 0 }, { opacity: 1 }).to(a, { opacity: 0 }, 0); }
-    else if (isDiv(b) || isDiv(a)) {           // iris reveal into / out of a chapter
-      gsap.set(b, { zIndex: 3 });
-      T.fromTo(b, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)', duration: 1.15, ease: 'power4.inOut' })
-       .to(a, { scale: .86, filter: 'blur(6px) brightness(.6)', duration: 1.15 }, 0);
-    } else if (pairOf(a, b)) {                 // concept <-> evidence: lateral push with 3D turn
-      gsap.set(b, { zIndex: 3 });
-      T.fromTo(b, { xPercent: 100 * dir, rotateY: -28 * dir, transformOrigin: dir > 0 ? '0% 50%' : '100% 50%', opacity: .4 }, { xPercent: 0, rotateY: 0, opacity: 1 })
-       .to(a, { xPercent: -55 * dir, rotateY: 22 * dir, transformOrigin: dir > 0 ? '100% 50%' : '0% 50%', opacity: 0, scale: .9 }, 0);
-    } else {                                   // topic to topic: depth stack
-      gsap.set(b, { zIndex: 3 });
-      T.fromTo(b, { yPercent: 100 * dir, rotateX: -18 * dir, scale: .96, transformOrigin: dir > 0 ? '50% 0%' : '50% 100%' }, { yPercent: 0, rotateX: 0, scale: 1 })
-       .to(a, { yPercent: -18 * dir, scale: .84, rotateX: 10 * dir, opacity: 0, filter: 'blur(4px)' }, 0);
+    if (reduce) {
+      gsap.timeline({ onComplete: done }).fromTo(b, { opacity: 0 }, { opacity: 1, duration: .35 });
+      enter(b); return;
     }
-    T.add(() => enter(b), reduce ? 0 : .45);
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const baseA = a.getBoundingClientRect(), baseB = b.getBoundingClientRect();
+    const A = blocks(a), B = blocks(b);
+    // pair blocks by role, in order
+    const pool = {}; A.forEach(e => { const k = roleOf(e); if (k) (pool[k] = pool[k] || []).push(e); });
+    const pairs = [], fresh = [], used = new Set(), morphed = new Set();
+    B.forEach(e => { const k = roleOf(e); const o = k && pool[k] && pool[k].shift(); if (o) { pairs.push([o, e, k]); used.add(o); morphed.add(e); } else fresh.push(e); });
+    const gone = A.filter(e => !used.has(e));
+    const rects = pairs.map(([o, e]) => [rectIn(o, baseA, s), rectIn(e, baseB, s), fz(o), fz(e)]);
+
+    const D = 1.25, E = 'power3.inOut';
+    const T = gsap.timeline({ onComplete: done });
+    gsap.set(a, { zIndex: 2, boxShadow: 'none' });
+    const bg = getComputedStyle(b).backgroundColor;
+    gsap.set(b, { zIndex: 3, boxShadow: 'none' });
+    // the new slide's canvas fades in over the old one
+    T.fromTo(b, { backgroundColor: transparent(bg) }, { backgroundColor: bg, duration: .7, ease: 'power2.inOut' }, .2);
+
+    // 1. shared blocks: glide + resize from old geometry to new (FLIP), crossfading content
+    pairs.forEach(([o, e, k], i) => {
+      const [r0, r1, f0, f1] = rects[i];
+      let sx, sy;
+      if (TEXT.has(k)) { sx = sy = f0 / f1; } else { sx = r0.w / r1.w; sy = r0.h / r1.h; }
+      const isx = 1 / sx, isy = 1 / sy;
+      gsap.set([o, e], { transformOrigin: '0 0' });
+      T.fromTo(e, { x: r0.x - r1.x, y: r0.y - r1.y, scaleX: sx, scaleY: sy, opacity: 0 },
+                  { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: D, ease: E }, 0)
+       .to(e, { opacity: 1, duration: D * .55, ease: 'power1.inOut' }, D * .25)
+       .to(o, { x: r1.x - r0.x, y: r1.y - r0.y, scaleX: isx, scaleY: isy, duration: D, ease: E }, 0)
+       .to(o, { opacity: 0, duration: D * .5, ease: 'power1.in' }, 0);
+    });
+    // 2. blocks only on the old slide dissolve away
+    T.to(gone, { opacity: 0, scale: .9, y: -40 * dir, filter: 'blur(8px)', duration: .55, ease: 'power2.in', stagger: .04 }, 0);
+    // 3. blocks only on the new slide are built progressively
+    fresh.forEach((e, i) => {
+      T.fromTo(e, { opacity: 0, y: 46 * dir, clipPath: dir > 0 ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)', filter: 'blur(6px)' },
+        { opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', filter: 'blur(0px)', duration: .9, ease: 'power3.out' }, .45 + i * .1);
+    });
+    // 4. inner details (words, diagram strokes, pills, cards, bars) assemble on top
+    T.add(() => enter(b, morphed.size || fresh.length ? morphed : null), .35);
   }
 
   /* ---------- input: wheel, keys, touch ---------- */

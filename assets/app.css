@@ -118,6 +118,17 @@ svg.leaders{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .ag .agn{font-size:112px}
 .ag .agt{margin:20px 0 12px;font-size:38px}
 .ag .ags{font-size:23px;max-width:300px}
+/* divider bubbles */
+.sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bubbles{position:absolute;left:128px;top:660px;width:1664px;height:390px}
+.bub{position:absolute;will-change:transform}
+.bub-in{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;padding:12%;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.22),rgba(255,255,255,.06) 55%,rgba(255,255,255,.03));
+  border:1.5px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(0,0,0,.25);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#EAF0FB;font-size:19px;font-weight:600;line-height:1.22;letter-spacing:-.005em;will-change:transform}
+.bub:nth-child(3n+1) .bub-in{border-color:rgba(255,90,110,.45)}
+.bub:hover .bub-in{background:radial-gradient(circle at 30% 25%,rgba(255,90,110,.45),rgba(200,16,46,.18) 60%,rgba(200,16,46,.08));border-color:rgba(255,120,135,.7)}
+.agw{flex:none;will-change:transform}
 :root{--ex:0px}
 /* ===== Portrait / phone layout: 720 × 1280 stage, blocks re-flowed ===== */
 .slide{width:100%!important;height:100%!important}
@@ -175,8 +186,11 @@ body.portrait #hud-r{margin-left:2px;padding-left:4px}
 body.portrait .slide{box-shadow:none}
 body.portrait .agrow{align-items:stretch!important;gap:10px!important}
 body.portrait .ag{width:340px;height:340px;padding:34px!important}
-body.portrait .ag:nth-child(2){align-self:flex-end}
+
 body.portrait .ag .agn{font-size:66px}
 body.portrait .ag .agt{font-size:27px;margin:10px 0 6px}
 body.portrait .ag .ags{font-size:17px;max-width:240px}
 body.portrait #gracias svg polyline{display:none}
+body.portrait .bubbles{left:40px;top:calc(640px + var(--ex) * .3);width:640px;height:calc(600px + var(--ex) * .5)}
+body.portrait .bub-in{font-size:18px;padding:9%}
+body.portrait .agw:nth-child(2){align-self:flex-end}

@@ -14,7 +14,7 @@
       portrait = p; document.body.classList.toggle('portrait', p);
       stage.style.width = (p ? 720 : 1920) + 'px'; stage.style.height = (p ? 1280 : 1080) + 'px';
       document.querySelectorAll('.panel').forEach(x => { if (x.dataset.laid) x.dataset.laid = '1'; });
-      if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => layoutSlide(slides[cur]), 0);
+      if (typeof slides !== 'undefined' && slides[cur]) setTimeout(() => { layoutSlide(slides[cur]); if (typeof layoutBubbles === 'function') layoutBubbles(slides[cur]); }, 0);
     }
     const PH = p ? Math.max(1280, Math.round(720 * innerHeight / innerWidth)) : 1080;
     if (p) { stage.style.height = PH + 'px'; document.documentElement.style.setProperty('--ex', (PH - 1280) + 'px'); }
@@ -103,6 +103,12 @@
       tl.from([...sl.querySelectorAll('.rl')], { opacity: 0, x: -14, duration: .4, stagger: .04 }, .7 + T0);
     }
     tl.from(q('.msg'), { opacity: 0, x: 60, duration: .8, ease: 'power3.out' }, .7);
+    const bubs = [...sl.querySelectorAll('.bub-in')];
+    if (bubs.length) {
+      layoutBubbles(sl);
+      tl.fromTo(bubs, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 1, ease: 'elastic.out(1, .6)', stagger: { each: .06, from: 'random' } }, .45 + T0);
+      tl.add(() => floatAll(bubs), 1.5 + T0);
+    }
     const ags = [...sl.querySelectorAll('.agrow .ag')];
     if (ags.length) {
       tl.fromTo(ags, { opacity: 0, scale: .6, y: 80 }, { opacity: 1, scale: 1, y: 0, duration: 1.1, ease: 'elastic.out(1, .75)', stagger: .14 }, .25 + T0);
@@ -162,6 +168,59 @@
     });
   }
 
+
+  /* ---------- divider lists → floating bubbles; mouse-reactive circles ---------- */
+  slides.forEach(sl => {
+    const dl = sl.querySelector('.divider .dl, .dl');
+    if (!dl || !sl.classList.contains('divider')) return;
+    const items = dl.textContent.split('·').map(t => t.trim()).filter(Boolean);
+    const box = document.createElement('div'); box.className = 'bubbles'; box.setAttribute('aria-hidden', 'true');
+    items.forEach((t, i) => {
+      const b = document.createElement('div'); b.className = 'bub';
+      b.innerHTML = `<div class="bub-in"><span>${t}</span></div>`; b.dataset.depth = (0.012 + Math.random() * 0.03).toFixed(3);
+      box.appendChild(b);
+    });
+    dl.classList.add('sr'); sl.appendChild(box);
+  });
+  function layoutBubbles(sl) {
+    const box = sl.querySelector('.bubbles'); if (!box) return;
+    const bs = [...box.children], n = bs.length;
+    const W = box.offsetWidth, H = box.offsetHeight;
+    const cols = portrait ? 3 : Math.ceil(n / 2), rows = Math.ceil(n / cols);
+    const cw = W / cols, rh = H / rows, D = Math.min(cw, rh) * .86;
+    bs.forEach((b, i) => {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, n - r * cols);
+      const off = (cols - inRow) * cw / 2 + (r % 2 ? cw * .18 : -cw * .06);
+      const d = D * (0.82 + 0.18 * Math.min(1, b.textContent.length / 40));
+      b.style.width = b.style.height = d + 'px';
+      b.style.left = Math.max(0, Math.min(W - d, off + c * cw + (cw - d) / 2 + (Math.random() - .5) * cw * .12)) + 'px';
+      b.style.top = Math.max(0, Math.min(H - d, r * rh + (rh - d) / 2 + (Math.random() - .5) * rh * .14)) + 'px';
+    });
+  }
+  // wrap agenda circles so the float (inner) and the mouse offset (outer) never fight
+  document.querySelectorAll('.agrow .ag').forEach(ag => { const w = document.createElement('div'); w.className = 'agw'; w.dataset.depth = (0.015 + Math.random() * 0.02).toFixed(3); ag.parentNode.insertBefore(w, ag); w.appendChild(ag); });
+
+  const movers = new Map();
+  function moverOf(el) {
+    if (!movers.has(el)) movers.set(el, { x: gsap.quickTo(el, 'x', { duration: .9, ease: 'power3.out' }), y: gsap.quickTo(el, 'y', { duration: .9, ease: 'power3.out' }) });
+    return movers.get(el);
+  }
+  function centreIn(el, sl) { let x = el.offsetWidth / 2, y = el.offsetHeight / 2, n = el; while (n && n !== sl) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return [x, y]; }
+  addEventListener('mousemove', e => {
+    const sl = slides[cur]; if (!sl || busy) return;
+    const els = sl.querySelectorAll('.bub, .agw'); if (!els.length) return;
+    const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth;
+    const px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k;
+    const cx = stage.offsetWidth / 2, cy = stage.offsetHeight / 2;
+    els.forEach(el => {
+      const [ex, ey] = centreIn(el, sl), dep = +el.dataset.depth;
+      let mx = (px - cx) * dep * 3, my = (py - cy) * dep * 3;           // parallax: follows the pointer
+      const dx = ex - px, dy = ey - py, dist = Math.hypot(dx, dy) || 1, R = el.offsetWidth * .9 + 140;
+      if (dist < R) { const f = (1 - dist / R) ** 1.6 * 90; mx += dx / dist * f; my += dy / dist * f; }  // repel near the cursor
+      const m = moverOf(el); m.x(mx); m.y(my);
+    });
+  });
+
   /* ---------- MORPH transition (PowerPoint-style "Transformación") ----------
      Blocks that play the same role on both slides glide and resize from the old
      place to the new one; blocks that only exist on the old slide dissolve, and
@@ -184,10 +243,11 @@
     busy = true;
     const a = slides[cur], b = slides[n], dir = n > cur ? 1 : -1;
     b.classList.add('is-moving'); smil(b, true);   // visible first: GSAP must never measure hidden nodes
-    layoutSlide(b);
+    layoutSlide(b); layoutBubbles(b);
     gsap.set([b, ...b.querySelectorAll('*')], { clearProps: 'transform,opacity,filter,clipPath' });
     const done = () => {
-      gsap.killTweensOf(a.querySelectorAll('.ag'));
+      gsap.killTweensOf(a.querySelectorAll('.ag, .bub-in'));
+      gsap.set(a.querySelectorAll('.bub, .agw'), { x: 0, y: 0 });
       a.classList.remove('is-active', 'is-moving'); a.setAttribute('aria-hidden', 'true'); smil(a, false);
       gsap.set([a, ...a.children], { clearProps: 'all' });
       gsap.set([b, ...b.children], { clearProps: 'zIndex,backgroundColor,boxShadow,transform,opacity,filter,clipPath,transformOrigin' });

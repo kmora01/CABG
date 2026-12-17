@@ -156,6 +156,20 @@ svg.leaders{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .orbit .ag .agn{font-size:78px}
 .orbit .ag .agt{font-size:30px;margin:12px 0 8px}
 .orbit .ag .ags{font-size:19px;max-width:230px}
+/* cover v3: navy panel on the right carries the circuit; name + logos on the light side */
+.slide.cover > svg[aria-label^="Fondo"]{display:none}
+.slide.cover .cov-bg{position:absolute;left:0;top:0;pointer-events:none}
+.slide.cover .ctag{top:170px}
+.slide.cover .ct{top:214px;width:900px!important;font-size:100px}
+.slide.cover .cn{top:600px;color:#1D1D1F}
+.slide.cover .cr{top:664px;width:820px;color:#6E6E73;font-size:26px;line-height:1.4}
+.cov-logos{position:absolute;left:128px;top:850px;display:flex;align-items:center;gap:36px}
+.cov-logos img{height:96px;width:auto;display:block}
+.cov-logos img[src*="fvl"]{height:112px}
+.lg-sep{width:1.5px;height:84px;background:rgba(14,30,63,.18)}
+.lg-light,.lg-sep.lg-light{display:none}
+.cov-logos .lg-light{display:none}
+.slide.cover .cov-logos{top:820px}
 :root{--ex:0px}
 /* ===== Portrait / phone layout: 720 × 1280 stage, blocks re-flowed ===== */
 .slide{width:100%!important;height:100%!important}
@@ -233,3 +247,14 @@ body.portrait .orbit .ag .agn{font-size:56px}
 body.portrait .orbit .ag .agt{font-size:22px}
 body.portrait .orbit .ag .ags{font-size:14px}
 body.portrait .orbit .agw:nth-child(2){align-self:auto}
+body.portrait .slide.cover .ctag{top:calc(150px + var(--ex) * .1)}
+body.portrait .slide.cover .ct{top:calc(190px + var(--ex) * .1);width:640px!important;font-size:62px}
+body.portrait .slide.cover .cn{top:calc(420px + var(--ex) * .12);font-size:32px}
+body.portrait .slide.cover .cr{top:calc(468px + var(--ex) * .12);width:640px;font-size:18px}
+body.portrait .cov-logos{left:40px;top:auto;bottom:96px;gap:22px}
+body.portrait .cov-logos img{height:62px}
+body.portrait .cov-logos img[src*="fvl"]{height:72px}
+body.portrait .cov-logos .lg-dark,body.portrait .cov-logos .lg-sep{display:none}
+body.portrait .cov-logos .lg-light{display:block!important}
+body.portrait .cov-logos .lg-sep.lg-light{display:block;background:rgba(255,255,255,.3);height:56px}
+body.portrait .slide.cover .cov-logos{top:auto;bottom:110px}

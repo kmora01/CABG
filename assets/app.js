@@ -44,9 +44,18 @@
   function buildCPB() {
     if (!CPB.svg) return;
     const W = stage.offsetWidth, H = stage.offsetHeight, P = W < 1000;
-    const x0 = P ? 104 : 1130, x1 = P ? 616 : 1730, y0 = P ? 610 + (H - 1280) * .3 : 470, y1 = P ? 1000 + (H - 1280) * .55 : 980, r = P ? 100 : 140;
+    const x0 = P ? 120 : 1250, x1 = P ? 600 : 1750, y0 = P ? 720 + (H - 1280) * .3 : 300, y1 = P ? 1060 + (H - 1280) * .6 : 860, r = P ? 100 : 140;
     const d = `M${x0 + r} ${y0} L${x1 - r} ${y0} A${r} ${r} 0 0 1 ${x1} ${y0 + r} L${x1} ${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} L${x0 + r} ${y1} A${r} ${r} 0 0 1 ${x0} ${y1 - r} L${x0} ${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
     const pump = [x0, (y0 + y1) / 2 + (P ? 40 : 60)], oxy = [x1, (y0 + y1) / 2 - 20], pr = P ? 66 : 84;
+    if (!CPB.bg) { CPB.bg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); CPB.bg.setAttribute('class', 'cov-bg'); CPB.bg.setAttribute('aria-hidden', 'true'); cover.insertBefore(CPB.bg, cover.firstChild); }
+    const y0p = P ? 560 + (H - 1280) * .22 : 0;
+    const panel = P ? `M0 ${y0p + 70} C200 ${y0p - 10} 470 ${y0p + 90} 720 ${y0p} V${H} H0 Z` : `M1190 0 C1050 320 1110 760 990 ${H} H${W} V0 Z`;
+    const edge = P ? `M0 ${y0p + 52} C200 ${y0p - 28} 470 ${y0p + 72} 720 ${y0p - 18}` : `M1166 0 C1026 320 1086 760 966 ${H}`;
+    svg_set(CPB.bg, W, H, `<defs><linearGradient id="covPan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A3570"/><stop offset=".55" stop-color="#12295A"/><stop offset="1" stop-color="#0A1A3C"/></linearGradient>
+      <radialGradient id="covGlow" cx=".7" cy=".55" r=".5"><stop offset="0" stop-color="#2B57A6" stop-opacity=".45"/><stop offset="1" stop-color="#2B57A6" stop-opacity="0"/></radialGradient></defs>
+      <path d="${edge}" fill="none" stroke="#C9CED6" stroke-width="8" stroke-linecap="round"/>
+      <path d="${panel}" fill="url(#covPan)"/><path d="${panel}" fill="url(#covGlow)"/>
+      <polygon points="${P ? '612,0 660,0 660,150 636,128 612,150' : '1680,0 1760,0 1760,250 1720,214 1680,250'}" fill="#C8102E"/>`);
     const fib = Array.from({ length: 7 }, (_, k) => `<line x1="${oxy[0] - 30}" y1="${oxy[1] - 70 + k * 22}" x2="${oxy[0] + 30}" y2="${oxy[1] - 70 + k * 22}" stroke="#C8102E" stroke-opacity=".35" stroke-width="3"/>`).join('');
     svg_set(CPB.svg, W, H, `
       <defs><radialGradient id="cpbHous" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDE2EA"/></radialGradient></defs>
